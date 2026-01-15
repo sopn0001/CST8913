@@ -1,6 +1,6 @@
 # Cloud Migration Plan for Abercrombie & Fitch Co.
 
-## Cloud Provider: **Microsoft Azure
+## Cloud Provider: Microsoft Azure
 
 
 ## 1.Key Motivators for Cloud Migration
