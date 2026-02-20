@@ -22,21 +22,27 @@ Networking (LAN/internet) via company routers & firewalls.
 1. Design the current on-premises architecture
 
 ```mermaid
-architecture-beta
-    group onprem(server)[OnPremisesDataCenter]
+flowchart LR
+  U[User Browser] --> FE[Static Web Apps / App Service<br/>Order Form UI]
 
-    service webapp(server)[WebApplication] in onprem
-    service db(database)[SQL Server] in onprem
-    service filestorage(disk)[Local File Storage] in onprem
-    service email(server)[Email Service] in onprem
-    service network(server)[Networking] in onprem
+  FE -->|POST /orders| API[Azure Functions - HTTP Trigger<br/>Order Intake API]
 
-    webapp:R -- L:network
-    network:B -- T:db
-    network:T -- B:filestorage
-    filestorage:L -- R:db
-    email:L -- R:network
-    email:B -- T:filestorage
+  API -->|Write initial order: QUEUED| DB[(Cosmos DB / Azure SQL)]
+  API -->|Enqueue message: orderId| Q[Service Bus Queue<br/>+ Dead-letter Queue]
+
+  Q -->|Trigger| PROC[Azure Functions - Service Bus Trigger<br/>Order Processor]
+
+  PROC -->|Read/Update status: PROCESSING/PROCESSED/FAILED| DB
+  PROC -->|Write receipt/invoice| BLOB[(Azure Blob Storage)]
+
+  API -->|GET /orders/{id}| DB
+  FE -->|Poll or refresh status| API
+
+  API -. telemetry .-> AI[Application Insights]
+  PROC -. telemetry .-> AI
+
+  KV[Key Vault] -. secrets/config .-> API
+  KV -. secrets/config .-> PROC
 ```
 
 
